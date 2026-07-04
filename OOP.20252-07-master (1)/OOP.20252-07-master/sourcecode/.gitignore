@@ -1,0 +1,10 @@
+target/
+.classpath
+.project
+.settings/
+.vscode/
+*.class
+*.jar
+*.log
+.DS_Store
+target/

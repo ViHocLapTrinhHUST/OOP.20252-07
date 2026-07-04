@@ -1,0 +1,21 @@
+
+
+After calling sim.tick(), check if (sim.hasShortCircuit()).
+If true, immediately pause the simulation clock.
+Display a JavaFX Alert popup (or trigger an explosion animation on the broken component) telling the player what went wrong.
+
+3. Level Integration & Win Conditions (From "Run Simulation")
+Your workspace is currently just an infinite sandbox. It needs to become an actual Level player. What to do next:
+
+Update WorkspaceController to accept a Level object when transitioning from the LevelSelect screen.
+Spawn the preexisting components and populate the Toolbox UI with the allowed items.
+After calling sim.tick(), call level.checkWinConditions().
+
+4. Complete Level UI & Unlock Stages
+When the player beats the puzzle, the game needs to acknowledge it! What to do next:
+
+If level.checkWinConditions() returns true, stop the simulation.
+Show a "Level Complete!" popup dialog with a "Next Level" button.
+Update your GameState.java or LevelSelect logic to mark the current level as beaten and unlock the next stage.
+
+5. Update LED sprite when it's ON/OFF

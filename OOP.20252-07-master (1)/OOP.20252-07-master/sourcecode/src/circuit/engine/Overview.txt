@@ -1,0 +1,10 @@
+Simulation Engine
+Overview: leverages Modified Nodal Analysis (MNA) + Gaussian elimination to solve voltage (and therefore  current) at each node (point between components)
+Limitations and Solution: 
+- Doesn't work with non-linear components (Diode/LED, Transistors)
+Solution: for Diode/LED, use Piecewise linear model, full transistor support not yet implemented
+
+- MNA is an ideal circuit solver => division by 0 in some cases (ideal components with 0 resistance)
+Solution: replace 0 with 1e-9 (and positive infinity with Float.MAX_VALUE)
+
+To be further evaluated: Power source short circuit

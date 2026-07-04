@@ -1,0 +1,45 @@
+{
+  "name": "LEVEL_2",
+  "description": "Switch lab: learn open and closed paths.",
+  "order": 2,
+  "components": [
+    {
+      "id": "battery",
+      "type": "DC",
+      "voltage": 9.0
+    },
+    {
+      "id": "led",
+      "type": "LED",
+      "forwardVoltageMin": 2.0,
+      "backwardVoltageMax": 5.0,
+      "currentLimit": 0.02
+    }
+  ],
+  "connections": [
+    {
+      "from": "battery.negative",
+      "to": "led.cathode"
+    }
+  ],
+  "toolbox": [
+    {
+      "type": "Resistor",
+      "resistance": 350.0,
+      "currentLimit": 5.0,
+      "count": 1
+    }
+  ],
+  "goals": [
+    {
+      "componentId": "led",
+      "condition": "DIODE_ON"
+    },
+    {
+      "componentId": "led",
+      "condition": "VOLTAGE_EQUALS",
+      "value": 2.0,
+      "tolerance": 0.5
+    }
+  ]
+}

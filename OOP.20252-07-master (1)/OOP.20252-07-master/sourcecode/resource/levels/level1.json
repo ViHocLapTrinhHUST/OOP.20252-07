@@ -1,0 +1,39 @@
+{
+  "name": "LEVEL_1",
+  "description": "Starter circuit: battery + resistor.",
+  "order": 1,
+  "components": [
+    {
+      "id": "battery",
+      "type": "DC",
+      "voltage": 9.0
+    },
+    {
+      "id": "led",
+      "type": "LED",
+      "forwardVoltageMin": 2.0,
+      "backwardVoltageMax": 5.0,
+      "currentLimit": 0.02
+    }
+  ],
+  "connections": [
+    {
+      "from": "battery.negative",
+      "to": "led.cathode"
+    }
+  ],
+  "toolbox": [
+    {
+      "type": "Resistor",
+      "resistance": 350.0,
+      "currentLimit": 5.0,
+      "count": 1
+    }
+  ],
+  "goals": [
+    {
+      "componentId": "led",
+      "condition": "DIODE_ON"
+    }
+  ]
+}

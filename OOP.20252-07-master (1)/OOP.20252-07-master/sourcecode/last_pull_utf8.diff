@@ -1,0 +1,1313 @@
+﻿diff --git a/sourcecode/resource/sprites/idealac.png b/sourcecode/resource/sprites/idealac.png
+deleted file mode 100644
+index d5a6e02..0000000
+Binary files a/sourcecode/resource/sprites/idealac.png and /dev/null differ
+diff --git a/sourcecode/resource/sprites/idealdc.png b/sourcecode/resource/sprites/idealdc.png
+deleted file mode 100644
+index 6dd5843..0000000
+Binary files a/sourcecode/resource/sprites/idealdc.png and /dev/null differ
+diff --git a/sourcecode/resource/sprites/led-on.png b/sourcecode/resource/sprites/led-on.png
+new file mode 100644
+index 0000000..74114df
+Binary files /dev/null and b/sourcecode/resource/sprites/led-on.png differ
+diff --git a/sourcecode/resource/sprites/switch-closed.png b/sourcecode/resource/sprites/switch-closed.png
+new file mode 100644
+index 0000000..8e1b5c3
+Binary files /dev/null and b/sourcecode/resource/sprites/switch-closed.png differ
+diff --git a/sourcecode/resource/sprites/switch-open.png b/sourcecode/resource/sprites/switch-open.png
+new file mode 100644
+index 0000000..1df4009
+Binary files /dev/null and b/sourcecode/resource/sprites/switch-open.png differ
+diff --git a/sourcecode/resource/sprites/three-way-switch-down.png b/sourcecode/resource/sprites/three-way-switch-down.png
+new file mode 100644
+index 0000000..ca36749
+Binary files /dev/null and b/sourcecode/resource/sprites/three-way-switch-down.png differ
+diff --git a/sourcecode/resource/sprites/three-way-switch-up.png b/sourcecode/resource/sprites/three-way-switch-up.png
+new file mode 100644
+index 0000000..5f673b8
+Binary files /dev/null and b/sourcecode/resource/sprites/three-way-switch-up.png differ
+diff --git a/sourcecode/src/Constants/SpritePath.java b/sourcecode/src/Constants/SpritePath.java
+new file mode 100644
+index 0000000..4794616
+--- /dev/null
++++ b/sourcecode/src/Constants/SpritePath.java
+@@ -0,0 +1,24 @@
++package Constants;
++
++public class SpritePath {
++    public static final String TwoWaySwitch_OPEN = "/resource/sprites/switch-open.png";
++    public static final String TwoWaySwitch_CLOSED = "/resource/sprites/switch-closed.png";
++
++    public static final String ThreeWaySwitch_OPEN = "/resource/sprites/three-way-switch-down.png";
++    public static final String ThreeWaySwitch_CLOSED = "/resource/sprites/three-way-switch-up.png";
++
++    public static final String DC = "/resource/sprites/dc.png";
++    public static final String AC = "/resource/sprites/ac.png";
++    public static final String RESISTOR = "/resource/sprites/resistor.png";
++    public static final String CAPACITOR = "/resource/sprites/capacitor.png";
++    public static final String INDUCTOR = "/resource/sprites/inductor.png";
++    public static final String DIODE = "/resource/sprites/diode.png";
++    public static final String LED = "/resource/sprites/led.png";
++    public static final String VOLTAGEMETER = "/resource/sprites/switch-open.png";
++    public static final String AMPEREMETER = "/resource/sprites/three-way-switch-down.png";
++
++    
++
++    
++    
++}
+diff --git a/sourcecode/src/circuit/level/Level.java b/sourcecode/src/circuit/level/Level.java
+index c48b11d..df3b56a 100644
+--- a/sourcecode/src/circuit/level/Level.java
++++ b/sourcecode/src/circuit/level/Level.java
+@@ -1,13 +1,14 @@
+ package circuit.level;
+ 
+ import java.util.ArrayList;
++import java.util.Collections;
+ import java.util.HashMap;
+ import java.util.List;
+ import java.util.Map;
+-import circuit.objects.components.interfaces.TerminalTag;
++
+ import circuit.objects.components.impedant.Component;
++import circuit.objects.components.interfaces.TerminalTag;
+ import circuit.objects.toolbox.Toolbox;
+-import java.util.Collections;
+ 
+ public class Level {
+     private final String name;
+@@ -95,4 +96,9 @@ public class Level {
+             toolbox.add(component);
+         }
+     }
++    public TerminalTag peekFromToolbox(Class<?> cls) {
++        return toolbox.peekOne(cls);
++    }
++    
++    
+ }
+diff --git a/sourcecode/src/circuit/level/LevelLoader.java b/sourcecode/src/circuit/level/LevelLoader.java
+index a025ab2..5a5f42b 100644
+--- a/sourcecode/src/circuit/level/LevelLoader.java
++++ b/sourcecode/src/circuit/level/LevelLoader.java
+@@ -4,14 +4,18 @@ import java.io.File;
+ import java.io.FileReader;
+ import java.io.FilenameFilter;
+ import java.io.IOException;
++import java.io.InputStream;
++import java.io.InputStreamReader;
+ import java.util.ArrayList;
+ import java.util.HashMap;
+ import java.util.Map;
+ import java.util.function.Function;
++
+ import com.google.gson.JsonArray;
+ import com.google.gson.JsonElement;
+ import com.google.gson.JsonObject;
+ import com.google.gson.JsonParser;
++
+ import circuit.objects.components.diode.Diode;
+ import circuit.objects.components.diode.LED;
+ import circuit.objects.components.impedant.Capacitor;
+@@ -192,6 +196,85 @@ public class LevelLoader {
+         return level;
+     }
+ 
++    public static Level load(InputStream inputStream) throws IOException {
++        JsonObject root;
++        try (InputStreamReader reader = new InputStreamReader(inputStream)) {
++            root = JsonParser.parseReader(reader).getAsJsonObject();
++        }
++
++        String name = root.get("name").getAsString();
++        int order = root.get("order").getAsInt();
++
++        Map<String, TerminalTag> componentMap = new HashMap<>();
++        JsonArray componentsArray = root.getAsJsonArray("components");
++        for (JsonElement elem : componentsArray) {
++            JsonObject obj = elem.getAsJsonObject();
++            String id = obj.get("id").getAsString();
++            String type = obj.get("type").getAsString();
++
++            Function<JsonObject, TerminalTag> factory = componentsTypeDatabase.get(type);
++            if (factory == null) {
++                throw new IllegalArgumentException("Unknown component type: " + type
++                        + ". Register it with LevelLoader.registerComponent().");
++            }
++            componentMap.put(id, factory.apply(obj));
++        }
++
++        JsonArray connectionsArray = root.getAsJsonArray("connections");
++        for (JsonElement elem : connectionsArray) {
++            JsonObject obj = elem.getAsJsonObject();
++            Terminal terminal1 = resolveTerminal(obj.get("from").getAsString(), componentMap);
++            Terminal terminal2 = resolveTerminal(obj.get("to").getAsString(), componentMap);
++            new Connection(terminal1, terminal2);
++        }
++
++        Toolbox toolbox = new Toolbox();
++        if (root.has("toolbox")) {
++            JsonArray toolboxArray = root.getAsJsonArray("toolbox");
++            for (JsonElement elem : toolboxArray) {
++                JsonObject obj = elem.getAsJsonObject();
++                String type = obj.get("type").getAsString();
++                int count = obj.get("count").getAsInt();
++
++                Function<JsonObject, TerminalTag> factory = componentsTypeDatabase.get(type);
++                if (factory == null) {
++                    throw new IllegalArgumentException("Unknown toolbox component type: " + type
++                            + ". Register it with LevelLoader.registerComponent().");
++                }
++                for (int i = 0; i < count; i++) {
++                    toolbox.add(factory.apply(obj));
++                }
++            }
++        }
++
++        ArrayList<TerminalTag> preexisting = new ArrayList<>(componentMap.values());
++        Level level = new Level(name, order, preexisting, toolbox);
++
++        if (root.has("goals")) {
++            JsonArray goalsArray = root.getAsJsonArray("goals");
++            for (JsonElement elem : goalsArray) {
++                JsonObject obj = elem.getAsJsonObject();
++                String componentId = obj.get("componentId").getAsString();
++                String condition = obj.get("condition").getAsString();
++
++                TerminalTag target = componentMap.get(componentId);
++                if (target == null) {
++                    throw new IllegalArgumentException(
++                            "Goal references unknown component: " + componentId);
++                }
++
++                Function<JsonObject, GoalCondition> goalFactory = goalsTypeDatabase.get(condition);
++                if (goalFactory == null) {
++                    throw new IllegalArgumentException("Unknown goal condition: " + condition
++                            + ". Register it with LevelLoader.registerGoalCondition().");
++                }
++                level.addGoalCondition(target, goalFactory.apply(obj));
++            }
++        }
++
++        return level;
++    }
++
+     private static Terminal resolveTerminal(String string, Map<String, TerminalTag> componentMap) {
+         int periodIndex = string.lastIndexOf('.');
+         if (periodIndex == -1) {
+diff --git a/sourcecode/src/circuit/objects/components/interfaces/HasCustomHitbox.java b/sourcecode/src/circuit/objects/components/interfaces/HasCustomHitbox.java
+new file mode 100644
+index 0000000..c2fa72d
+--- /dev/null
++++ b/sourcecode/src/circuit/objects/components/interfaces/HasCustomHitbox.java
+@@ -0,0 +1,12 @@
++package circuit.objects.components.interfaces;
++
++import javafx.scene.shape.Shape;
++
++public interface HasCustomHitbox { // Some sprites have irregular texture, so we need to define a custom hitbox for them. 
++    Shape hitboxShape = null;
++    public Shape getHitboxShape();
++    
++}
++
++
++
+diff --git a/sourcecode/src/circuit/objects/components/interfaces/Switch.java b/sourcecode/src/circuit/objects/components/interfaces/Switch.java
+index e3613d2..987e47d 100644
+--- a/sourcecode/src/circuit/objects/components/interfaces/Switch.java
++++ b/sourcecode/src/circuit/objects/components/interfaces/Switch.java
+@@ -1,6 +1,8 @@
+ package circuit.objects.components.interfaces;
+ 
+-public interface Switch extends TerminalTag {
++public interface Switch extends TerminalTag, HasCustomHitbox {
+ 
+     public boolean turnSwitch();
++    public boolean isClosed();
++    public String getCurrentSpritePath();
+ }
+diff --git a/sourcecode/src/circuit/objects/components/meter/VoltageMeter.java b/sourcecode/src/circuit/objects/components/meter/VoltageMeter.java
+index 3ce63cc..830d1ab 100644
+--- a/sourcecode/src/circuit/objects/components/meter/VoltageMeter.java
++++ b/sourcecode/src/circuit/objects/components/meter/VoltageMeter.java
+@@ -1,10 +1,20 @@
+ package circuit.objects.components.meter;
+ 
+ import circuit.objects.components.impedant.Resistor;
++import circuit.objects.components.interfaces.HasCustomHitbox;
++import javafx.scene.shape.Rectangle;
++import javafx.scene.shape.Shape;
+ 
+-public class VoltageMeter extends Resistor {
++public class VoltageMeter extends Resistor implements HasCustomHitbox {
++
++    private Shape hitboxShape = new Rectangle(0, 2, 60, 60);
+ 
+     public VoltageMeter() {
+         super(1e9, Double.MAX_VALUE);
+     }
++
++    @Override
++    public Shape getHitboxShape() {
++        return hitboxShape;
++    }
+ }
+diff --git a/sourcecode/src/circuit/objects/components/power_source/AC.java b/sourcecode/src/circuit/objects/components/power_source/AC.java
+index 892d742..3f95a90 100644
+--- a/sourcecode/src/circuit/objects/components/power_source/AC.java
++++ b/sourcecode/src/circuit/objects/components/power_source/AC.java
+@@ -1,25 +1,35 @@
+ package circuit.objects.components.power_source;
+ 
++import java.util.ArrayList;
++
+ import circuit.objects.components.impedant.Resistor;
+ import circuit.objects.components.interfaces.Composite;
++import circuit.objects.components.interfaces.HasCustomHitbox;
+ import circuit.objects.components.interfaces.PowerSource;
+ import circuit.objects.components.interfaces.TerminalTag;
+ import circuit.objects.components.other.Connection;
+ import circuit.objects.components.other.Terminal;
+-import java.util.ArrayList;
++import javafx.scene.shape.Circle;
++import javafx.scene.shape.Shape;
+ 
+-public class AC implements PowerSource, Composite {
++public class AC implements PowerSource, Composite, HasCustomHitbox {
+ 
+     private IdealAC idealAC;
+     private Resistor internalResistor;
++    private Shape hitboxShape;
+ 
+     public AC(double maxVoltage, double frequency, double phase) {
+         this.idealAC = new IdealAC(maxVoltage, frequency, phase);
+-        this.internalResistor = new Resistor(1e-6, 11.0);
++        this.internalResistor = new Resistor(1e-6f, 11f);
++        this.hitboxShape = new Circle(30, 30, 28);
+ 
+         new Connection(idealAC.getPositiveTerminal(), internalResistor.getTerminalTwo());
+     }
+ 
++    @Override
++    public Shape getHitboxShape() {
++        return hitboxShape;
++    }
+     @Override
+     public double getVoltage() {
+         return idealAC.getVoltage();
+diff --git a/sourcecode/src/circuit/objects/components/power_source/DC.java b/sourcecode/src/circuit/objects/components/power_source/DC.java
+index 44d00ae..591d597 100644
+--- a/sourcecode/src/circuit/objects/components/power_source/DC.java
++++ b/sourcecode/src/circuit/objects/components/power_source/DC.java
+@@ -1,20 +1,26 @@
+ package circuit.objects.components.power_source;
+ 
++import java.util.ArrayList;
++
++import circuit.objects.components.impedant.Resistor;
+ import circuit.objects.components.interfaces.Composite;
++import circuit.objects.components.interfaces.HasCustomHitbox;
+ import circuit.objects.components.interfaces.PowerSource;
++import circuit.objects.components.interfaces.TerminalTag;
+ import circuit.objects.components.other.Connection;
+-import circuit.objects.components.impedant.Resistor;
+ import circuit.objects.components.other.Terminal;
+-import circuit.objects.components.interfaces.TerminalTag;
+-import java.util.ArrayList;
++import javafx.scene.shape.Rectangle;
++import javafx.scene.shape.Shape;
+ 
+-public class DC implements Composite, PowerSource {
++public class DC implements Composite, PowerSource, HasCustomHitbox {
+ 
+     private IdealDC idealDC;
+     private Resistor internalResistor;
++    private Shape hitboxShape;
+ 
+     public DC(double voltage) {
+         this.idealDC = new IdealDC(voltage);
++        this.hitboxShape = new Rectangle(0, 15, 60, 34);
+ 
+         this.internalResistor = new Resistor(1e-6, 11.0);
+ 
+@@ -23,12 +29,18 @@ public class DC implements Composite, PowerSource {
+ 
+     protected DC(double voltage, double resistance, double currentLimit) {
+         this.idealDC = new IdealDC(voltage);
++        this.hitboxShape = new Rectangle(0, 22, 60, 23);
+ 
+         this.internalResistor = new Resistor(resistance, currentLimit);
+ 
+         new Connection(idealDC.getPositiveTerminal(), internalResistor.getTerminalTwo());
+     }
+ 
++    @Override
++    public Shape getHitboxShape() {
++        return hitboxShape;
++    }
++    
+     public double getVoltage() {
+         return idealDC.getVoltage();
+     }
+diff --git a/sourcecode/src/circuit/objects/components/switches/ThreeWaySwitch.java b/sourcecode/src/circuit/objects/components/switches/ThreeWaySwitch.java
+index b726b5e..48c22d5 100644
+--- a/sourcecode/src/circuit/objects/components/switches/ThreeWaySwitch.java
++++ b/sourcecode/src/circuit/objects/components/switches/ThreeWaySwitch.java
+@@ -1,18 +1,29 @@
+ package circuit.objects.components.switches;
+ 
+-import circuit.objects.components.other.Terminal;
++import java.util.ArrayList;
++
++import Constants.SpritePath;
+ import circuit.objects.components.impedant.Resistor;
+ import circuit.objects.components.interfaces.Composite;
+ import circuit.objects.components.interfaces.Switch;
+-import circuit.objects.components.other.Connection;
+ import circuit.objects.components.interfaces.TerminalTag;
+-import java.util.ArrayList;
++import circuit.objects.components.other.Connection;
++import circuit.objects.components.other.Terminal;
++import javafx.scene.shape.Rectangle;
++import javafx.scene.shape.Shape;
+ 
+ public class ThreeWaySwitch implements Switch, Composite {
+ 
+     private Resistor r1;
+     private Resistor r2;
+     private Terminal commonTerminal;
++    private Shape hitboxShape;
++
++    private final String OPEN_SPRITE_PATH = SpritePath.ThreeWaySwitch_OPEN;
++    private final String CLOSED_SPRITE_PATH = SpritePath.ThreeWaySwitch_CLOSED;
++    private String  currentSpritePath = CLOSED_SPRITE_PATH;
++    private boolean isClosed = true;
++
+ 
+     public ThreeWaySwitch() {
+         this.r1 = new Resistor(1e-9, Double.MAX_VALUE);
+@@ -20,18 +31,28 @@ public class ThreeWaySwitch implements Switch, Composite {
+         this.commonTerminal = new Terminal(this);
+         new Connection(r1.getTerminalTwo(), commonTerminal);
+         new Connection(r2.getTerminalOne(), commonTerminal);
++        this.hitboxShape = new Rectangle(0, 22, 60, 23);
++    }
++
++    @Override
++    public Shape getHitboxShape() {
++        return hitboxShape;
+     }
+ 
+     @Override
+     public boolean turnSwitch() {
+ 
+-        if (r1.getResistance() == 1e-9) {
+-            r1.setResistance(Double.MAX_VALUE);
+-            r2.setResistance(1e-9);
++        if (r1.getResistance() == 1e-9f) {
++            r1.setResistance(Float.MAX_VALUE);
++            r2.setResistance(1e-9f);
++            isClosed = true;
++            currentSpritePath = CLOSED_SPRITE_PATH;
+             return true;
+         } else {
+-            r1.setResistance(1e-9);
+-            r2.setResistance(Double.MAX_VALUE);
++            r1.setResistance(1e-9f);
++            r2.setResistance(Float.MAX_VALUE);
++            isClosed = false;
++            currentSpritePath = OPEN_SPRITE_PATH;
+             return false;
+         }
+     }
+@@ -74,6 +95,16 @@ public class ThreeWaySwitch implements Switch, Composite {
+         return components;
+     }
+ 
++    @Override
++    public String getCurrentSpritePath() {
++        return currentSpritePath;
++    }
++
++    public boolean isClosed()
++    {
++        return isClosed;
++    }
++
+     @Override
+     public Terminal getTerminalByName(String name) {
+         switch (name) {
+diff --git a/sourcecode/src/circuit/objects/components/switches/TwoWaySwitch.java b/sourcecode/src/circuit/objects/components/switches/TwoWaySwitch.java
+index a6b71c2..ebe6af8 100644
+--- a/sourcecode/src/circuit/objects/components/switches/TwoWaySwitch.java
++++ b/sourcecode/src/circuit/objects/components/switches/TwoWaySwitch.java
+@@ -1,26 +1,49 @@
+ package circuit.objects.components.switches;
+ 
++import Constants.SpritePath;
+ import circuit.objects.components.impedant.Resistor;
+ import circuit.objects.components.interfaces.Switch;
++import javafx.scene.shape.Rectangle;
++import javafx.scene.shape.Shape;
+ 
+ public class TwoWaySwitch extends Resistor implements Switch {
++    
++    private final String OPEN_SPRITE_PATH = SpritePath.TwoWaySwitch_OPEN;
++    private final String CLOSED_SPRITE_PATH = SpritePath.TwoWaySwitch_CLOSED;
+ 
+-    private boolean isClosed;
++    private Shape hitboxShape = new Rectangle(0, 14, 60, 23);
++    private boolean isClosed = false;
++    private String currentSpritePath = OPEN_SPRITE_PATH;
+ 
+     public TwoWaySwitch() {
+         super(1e-9, Double.MAX_VALUE);
+         this.isClosed = false;
+     }
+ 
++    @Override
++    public Shape getHitboxShape() {
++        return hitboxShape;
++    }
++
+     @Override
+     public boolean turnSwitch() {
+         if (isClosed) {
+             this.setResistance(Double.MAX_VALUE);
+             isClosed = false;
++            currentSpritePath = OPEN_SPRITE_PATH;
+         } else {
+             this.setResistance(1e-9);
+             isClosed = true;
++            currentSpritePath = CLOSED_SPRITE_PATH;
+         }
+         return isClosed;
+     }
++
++    public boolean isClosed() {
++        return isClosed;
++    }
++
++    public String getCurrentSpritePath() {
++        return currentSpritePath;
++    }
+ }
+diff --git a/sourcecode/src/circuit/objects/toolbox/Toolbox.java b/sourcecode/src/circuit/objects/toolbox/Toolbox.java
+index 7266984..a77a8b2 100644
+--- a/sourcecode/src/circuit/objects/toolbox/Toolbox.java
++++ b/sourcecode/src/circuit/objects/toolbox/Toolbox.java
+@@ -1,17 +1,19 @@
+ package circuit.objects.toolbox;
+ 
+-import circuit.objects.components.power_source.AC;
+-import circuit.objects.components.power_source.DC;
++import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.Map;
++
++import circuit.objects.components.diode.Diode;
++import circuit.objects.components.diode.LED;
+ import circuit.objects.components.impedant.Capacitor;
+ import circuit.objects.components.impedant.Inductor;
+ import circuit.objects.components.impedant.Resistor;
+ import circuit.objects.components.interfaces.TerminalTag;
++import circuit.objects.components.power_source.AC;
++import circuit.objects.components.power_source.DC;
+ import circuit.objects.components.switches.ThreeWaySwitch;
+ import circuit.objects.components.switches.TwoWaySwitch;
+-import circuit.objects.components.diode.Diode;
+-import java.util.ArrayList;
+-import java.util.HashMap;
+-import java.util.Map;
+ 
+ public class Toolbox {
+ 
+@@ -23,6 +25,7 @@ public class Toolbox {
+         this.components.put(Capacitor.class, new ArrayList<>());
+         this.components.put(Inductor.class, new ArrayList<>());
+         this.components.put(Diode.class, new ArrayList<>());
++        this.components.put(LED.class, new ArrayList<>());
+         this.components.put(AC.class, new ArrayList<>());
+         this.components.put(DC.class, new ArrayList<>());
+         this.components.put(ThreeWaySwitch.class, new ArrayList<>());
+@@ -69,4 +72,10 @@ public class Toolbox {
+         }
+         return counts;
+     }
++
++    public TerminalTag peekOne(Class<?> cls) {
++        ArrayList<TerminalTag> list = getListFor(cls);
++        return (list != null && !list.isEmpty()) ? list.get(0) : null;
++    }
++
+ }
+diff --git a/sourcecode/src/controller/ComponentBlueprint.java b/sourcecode/src/controller/ComponentBlueprint.java
+index 18295c1..aedb6e1 100644
+--- a/sourcecode/src/controller/ComponentBlueprint.java
++++ b/sourcecode/src/controller/ComponentBlueprint.java
+@@ -2,6 +2,7 @@ package controller;
+ 
+ import java.util.function.Supplier;
+ 
++import Constants.SpritePath;
+ import circuit.objects.components.diode.Diode;
+ import circuit.objects.components.diode.LED;
+ import circuit.objects.components.impedant.Capacitor;
+@@ -17,38 +18,38 @@ import circuit.objects.components.switches.TwoWaySwitch;
+ 
+ public enum ComponentBlueprint {
+     
+-    DC("/resource/sprites/dc.png", () -> new DC(9.0), 
++    DC( SpritePath.DC, () -> new DC(9.0f), 
+        -5.0, 29.0, 65.0, 29.0),
+        
+-    AC("/resource/sprites/ac.png", () -> new AC(9.0, 60.0, 0.0), 
++    AC(SpritePath.AC, () -> new AC(9.0f, 60.0f, 0.0f), 
+        2.0, 29.0, 58.0, 29.0),
+     
+-    RESISTOR("/resource/sprites/resistor.png", () -> new Resistor(100.0, 5.0), 
++    RESISTOR(SpritePath.RESISTOR, () -> new Resistor(100.0f, 5.0f), 
+              3.0, 41.0, 57.0, 41.0),
+              
+-    CAPACITOR("/resource/sprites/capacitor.png", () -> new Capacitor(0.001, 5.0), 
++    CAPACITOR(SpritePath.CAPACITOR, () -> new Capacitor(0.001f, 5.0f), 
+               24.0, 48.0, 34.0, 52.0),
+               
+-    INDUCTOR("/resource/sprites/inductor.png", () -> new Inductor(0.01, 5.0), 
++    INDUCTOR(SpritePath.INDUCTOR, () -> new Inductor(0.01f, 5.0f), 
+              9.0, 44.0, 51.0, 44.0),
+     
+-    DIODE("/resource/sprites/diode.png", () -> new Diode(0.7, 50.0, 1.0), 
++    DIODE(SpritePath.DIODE, () -> new Diode(0.7f, 50.0f, 1.0f), 
+           -5.0, 30.0, 60.0, 30.0),
+           
+-    LED("/resource/sprites/led.png", () -> new LED(2.0, 5.0, 0.02), 
++    LED(SpritePath.LED, () -> new LED(2.0f, 5.0f, 0.02f), 
+         24.0, 45.0, 36.0, 50.0),
+     
+-    TWO_WAY_SWITCH("/resource/sprites/switch.png", TwoWaySwitch::new, 
++    TWO_WAY_SWITCH(SpritePath.TwoWaySwitch_OPEN, TwoWaySwitch::new, 
+                    0.0, 32.0, 60.0, 32.0),
+                    
+     // TODO: Add a different sprite and adjust offsets for 3-way switch
+-    THREE_WAY_SWITCH("/resource/sprites/switch.png", ThreeWaySwitch::new, 
++    THREE_WAY_SWITCH(SpritePath.ThreeWaySwitch_OPEN, ThreeWaySwitch::new, 
+                      -5.0, 20.0, 65.0, 20.0), 
+     
+-    VOLTAGEMETER("/resource/sprites/voltagemeter.png", VoltageMeter::new, 
++    VOLTAGEMETER(SpritePath.VOLTAGEMETER, VoltageMeter::new, 
+                  4.0, 15.0, 56.0, 15.0),
+                  
+-    AMPEREMETER("/resource/sprites/amperemeter.png", AmpereMeter::new, 
++    AMPEREMETER(SpritePath.AMPEREMETER, AmpereMeter::new, 
+                 5.0, 30.0, 55.0, 30.0);
+ 
+     private final String spritePath;
+diff --git a/sourcecode/src/controller/WorkspaceController.java b/sourcecode/src/controller/WorkspaceController.java
+index 8c4c004..813b3f0 100644
+--- a/sourcecode/src/controller/WorkspaceController.java
++++ b/sourcecode/src/controller/WorkspaceController.java
+@@ -2,18 +2,34 @@ package controller;
+ 
+ import java.io.IOException;
+ import java.io.InputStream;
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
+ 
+ import circuit.engine.Simulation;
++import circuit.level.Level;
++import circuit.objects.components.impedant.Resistor;
+ import circuit.objects.components.interfaces.TerminalTag;
++import circuit.objects.components.power_source.DC;
+ import javafx.event.ActionEvent;
+ import javafx.fxml.FXML;
+ import javafx.fxml.FXMLLoader;
++import javafx.scene.Node;
+ import javafx.scene.Parent;
+ import javafx.scene.Scene;
++import javafx.scene.control.Alert;
++import javafx.scene.control.Alert.AlertType;
+ import javafx.scene.control.Button;
++import javafx.scene.control.Label;
++import javafx.scene.control.TextField;
+ import javafx.scene.image.Image;
++import javafx.scene.image.ImageView;
+ import javafx.scene.input.KeyCode;
++import javafx.scene.layout.HBox;
+ import javafx.scene.layout.Pane;
++import javafx.scene.layout.Priority;
++import javafx.scene.layout.VBox;
+ import javafx.stage.Stage;
+ import view.VisualComponent;
+ 
+@@ -23,10 +39,15 @@ public class WorkspaceController {
+     private Pane sandboxPane;
+ 
+     @FXML
+-    private Button btnRun;
++    private VBox toolboxContainer;
+ 
+     private Simulation sim;
+     private WiringController wiringController;
++    private Level currentLevel;
++
++    // preexisting nodes survive Clear Board
++    private final List<Node> preexistingVisuals = new ArrayList<>();
++    private final Map<ComponentBlueprint, Label> countLabels = new LinkedHashMap<>();
+ 
+     @FXML
+     public void initialize() {
+@@ -53,45 +74,272 @@ public class WorkspaceController {
+                 sandboxPane.requestFocus();
+             }
+         });
++
++        loadLevelFromGameState();
++    }
++
++    /**
++     * Reads GameState.selectedLevelKey, maps it to the matching JSON file,
++     * calls LevelLoader.load(), then:
++     * - spawns a VisualComponent on the sandbox for every preexisting component,
++     * - populates the toolbox panel dynamically from the level's toolbox data.
++     */
++    private void loadLevelFromGameState() {
++        String key = GameState.selectedLevelKey;
++        if (key == null || key.isEmpty()) {
++            System.out.println("No level selected.");
++            return;
++        }
++
++        String jsonResourcePath = switch (key) {
++            case "LEVEL_1" -> "/resource/levels/level1.json";
++            case "LEVEL_2" -> "/resource/levels/level2.json";
++            case "LEVEL_3" -> "/resource/levels/level3.json";
++            case "LEVEL_4" -> "/resource/levels/level4.json";
++            case "LEVEL_5" -> "/resource/levels/level5.json";
++            default -> null;
++        };
++
++        InputStream resourceStream = getClass().getResourceAsStream(jsonResourcePath);
++        if (resourceStream == null) {
++            System.err.println("Level JSON not found on classpath: " + jsonResourcePath);
++            return;
++        }
++
++        Level level;
++        try {
++            level = circuit.level.LevelLoader.load(resourceStream);
++        } catch (IOException e) {
++            System.err.println("Failed to load level JSON: " + jsonResourcePath);
++            e.printStackTrace();
++            return;
++        }
++
++        currentLevel = level;
++        System.out.println("Loaded level: " + level.getName()
++                + " (" + level.getPreexistingComponents().size() + " preexisting components)");
++
++        // Render preexisting components on sandbox
++        double startX = 150, startY = 150;
++        double xStep = 130, yStep = 120;
++        int maxCols = 3, col = 0;
++        double x = startX, y = startY;
++
++        List<VisualComponent> visualList = new ArrayList<>();
++        for (TerminalTag component : level.getPreexistingComponents()) {
++            ComponentBlueprint blueprint = blueprintForClass(component.getClass());
++            if (blueprint == null) {
++                System.err.println("No blueprint found for: "
++                        + component.getClass().getSimpleName() + " ΓÇö skipping.");
++                continue;
++            }
++
++            Image sprite = loadSprite(blueprint.GetSpritePath());
++            if (sprite == null)
++                continue;
++
++            sim.addItemToCircuit(component);
++
++            VisualComponent visual = new VisualComponent(
++                    sprite, component, x, y,
++                    blueprint.GetT1X(), blueprint.GetT1Y(),
++                    blueprint.GetT2X(), blueprint.GetT2Y());
++            
++            visual.setOnDoubleClicked(this::showPropertyEditor);
++            visualList.add(visual);
++            sandboxPane.getChildren().add(visual);
++            preexistingVisuals.add(visual); // mark as preexisting ΓÇö survives Clear Board
++
++            col++;
++            if (col >= maxCols) {
++                col = 0;
++                x = startX;
++                y += yStep;
++            } else
++                x += xStep;
++            
++        }
++        for (VisualComponent visual : visualList) {
++            wiringController.setupWiring(visual);
++        }
++
++        populateLevelToolbox(currentLevel);
++    }
++
++    /**
++     * Clears and re-builds the left-panel toolbox based on the level's toolbox
++     * counts.
++     * Each entry shows: [sprite icon] ComponentName (x N remaining)
++     * Button is disabled when count reaches 0.
++     */
++    private void populateLevelToolbox(Level level) {
++        toolboxContainer.getChildren().clear();
++        countLabels.clear();
++
++        Map<Class<?>, Integer> toolboxCounts = level.getToolbox();
++
++        if (toolboxCounts.isEmpty()) {
++            Label empty = new Label("No items available");
++            empty.setStyle("-fx-text-fill: #888; -fx-font-size: 12;");
++            toolboxContainer.getChildren().add(empty);
++            return;
++        }
++
++        // Section header
++        Label header = new Label("Available Components");
++        header.setStyle("-fx-text-fill: #555; -fx-font-size: 11; -fx-font-style: italic;");
++        toolboxContainer.getChildren().add(header);
++
++        for (Map.Entry<Class<?>, Integer> entry : toolboxCounts.entrySet()) {
++            Class<?> cls = entry.getKey();
++            int count = entry.getValue();
++
++            ComponentBlueprint blueprint = blueprintForClass(cls);
++            if (blueprint == null) {
++                System.err.println("No blueprint for toolbox class: " + cls.getSimpleName());
++                continue;
++            }
++
++            Button btn = buildToolboxButton(blueprint, count);
++            toolboxContainer.getChildren().add(btn);
++        }
++    }
++
++    /**
++     * Builds a styled toolbox button with a sprite icon and a count badge.
++     */
++    private Button buildToolboxButton(ComponentBlueprint blueprint, int count) {
++        // Icon (small sprite preview)
++        Image sprite = loadSprite(blueprint.GetSpritePath());
++        HBox content = new HBox(8);
++        content.setStyle("-fx-alignment: center-left;");
++
++        if (sprite != null) {
++            ImageView icon = new ImageView(sprite);
++            icon.setFitWidth(28);
++            icon.setFitHeight(28);
++            icon.setPreserveRatio(true);
++            content.getChildren().add(icon);
++        }
++
++        // Component name label
++        Label nameLbl = new Label(friendlyName(blueprint));
++        nameLbl.setStyle("-fx-font-size: 12; -fx-text-fill: #10213b;");
++        HBox.setHgrow(nameLbl, Priority.ALWAYS);
++        nameLbl.setMaxWidth(Double.MAX_VALUE);
++
++        // Count badge
++        Label countLbl = new Label("├ù" + count);
++        countLbl.setStyle(
++                "-fx-background-color: " + (count > 0 ? "#4caf50" : "#ccc") + ";"
++                        + "-fx-text-fill: white; -fx-font-size: 11; -fx-font-weight: bold;"
++                        + "-fx-background-radius: 10; -fx-padding: 1 6 1 6;");
++
++        content.getChildren().addAll(nameLbl, countLbl);
++
++        // Store reference so we can update later
++        countLabels.put(blueprint, countLbl);
++
++        Button btn = new Button();
++        btn.setGraphic(content);
++        btn.setMaxWidth(Double.MAX_VALUE);
++        btn.setUserData(blueprint.name());
++        btn.setDisable(count <= 0);
++        btn.setOnAction(this::onAddComponent);
++        btn.setStyle(
++                "-fx-background-color: " + (count > 0 ? "#f0f4ff" : "#f5f5f5") + ";"
++                        + "-fx-border-color: " + (count > 0 ? "#c5d5f5" : "#ddd") + ";"
++                        + "-fx-border-radius: 8; -fx-background-radius: 8;"
++                        + "-fx-padding: 6 10 6 10; -fx-cursor: hand;");
++
++        return btn;
++    }
++
++    /**
++     * Refreshes the count badge for a given blueprint after add/remove.
++     */
++    private void refreshCountBadge(ComponentBlueprint blueprint) {
++        if (currentLevel == null)
++            return;
++        Label lbl = countLabels.get(blueprint);
++        if (lbl == null)
++            return;
++
++        // Find the count from the live toolbox snapshot
++        Map<Class<?>, Integer> counts = currentLevel.getToolbox();
++        Class<?> cls = classForBlueprint(blueprint);
++        int remaining = (cls != null && counts.containsKey(cls)) ? counts.get(cls) : 0;
++
++        lbl.setText("├ù" + remaining);
++        lbl.setStyle(
++                "-fx-background-color: " + (remaining > 0 ? "#4caf50" : "#ccc") + ";"
++                        + "-fx-text-fill: white; -fx-font-size: 11; -fx-font-weight: bold;"
++                        + "-fx-background-radius: 10; -fx-padding: 1 6 1 6;");
++
++        // Also update parent Button's style and disable state
++        Button btn = (Button) lbl.getParent().getParent();
++        btn.setDisable(remaining <= 0);
++        btn.setStyle(
++                "-fx-background-color: " + (remaining > 0 ? "#f0f4ff" : "#f5f5f5") + ";"
++                        + "-fx-border-color: " + (remaining > 0 ? "#c5d5f5" : "#ddd") + ";"
++                        + "-fx-border-radius: 8; -fx-background-radius: 8;"
++                        + "-fx-padding: 6 10 6 10; -fx-cursor: hand;");
+     }
+ 
+     @FXML
+     public void onAddComponent(ActionEvent event) {
+         Button clickedButton = (Button) event.getSource();
+         String componentType = (String) clickedButton.getUserData();
+-
+         System.out.println("Action: Add " + componentType);
+ 
+-        ComponentBlueprint blueprint;
+-        
+-        blueprint = ComponentBlueprint.valueOf(componentType);
+-        
++        ComponentBlueprint blueprint = ComponentBlueprint.valueOf(componentType);
++        Class<?> cls = classForBlueprint(blueprint);
++        if (cls == null)
++            return;
++
++        TerminalTag backendComponent = currentLevel.peekFromToolbox(cls);
++        if (backendComponent == null) {
++            System.out.println("Toolbox is empty for: " + cls.getSimpleName());
++            return;
++        }
++        currentLevel.addUserComponent(backendComponent);
+ 
+         Image sprite = loadSprite(blueprint.GetSpritePath());
+-        TerminalTag backendComponent = blueprint.CreateBackendComponent();
++        if (sprite == null)
++            return;
+ 
+-        if (sprite != null && backendComponent != null) {
+-            
+-            if (sim != null) sim.addItemToCircuit(backendComponent);
++        sim.addItemToCircuit(backendComponent);
+ 
+-            double startX = 150 + (Math.random() * 50);
+-            double startY = 150 + (Math.random() * 50);
++        double startX = 300 + (Math.random() * 100);
++        double startY = 150 + (Math.random() * 100);
+ 
+-            VisualComponent newComponent = new VisualComponent(
+-                sprite, backendComponent, startX, startY, 
+-                blueprint.GetT1X(), blueprint.GetT1Y(), 
+-                blueprint.GetT2X(), blueprint.GetT2Y()
+-            );
+-            
+-            wiringController.setupWiring(newComponent);
+-            sandboxPane.getChildren().add(newComponent);
+-        }
++        VisualComponent visual = new VisualComponent(
++                sprite, backendComponent, startX, startY,
++                blueprint.GetT1X(), blueprint.GetT1Y(),
++                blueprint.GetT2X(), blueprint.GetT2Y());
++
++        visual.setOnDoubleClicked(this::showPropertyEditor);
++        wiringController.setupWiring(visual);
++        sandboxPane.getChildren().add(visual);
++
++        refreshCountBadge(blueprint);
+     }
+ 
+     @FXML
+     public void onRunSimulation(ActionEvent event) {
+         System.out.println("Action: Running Simulation Tick...");
+-        if (sim != null) sim.tick();
++        sim.tick();
++
++        if (sim.hasShortCircuit()) {
++            System.err.println("Simulation paused: Short circuit detected!");
++            // Display a blocking error popup to the player
++            Alert alert = new Alert(AlertType.ERROR);
++            alert.setTitle("Simulation Error");
++            alert.setHeaderText("Short Circuit Detected!");
++            alert.setContentText("A power source has been shorted out. The simulation has been paused. Please check your wiring and try again.");
++            
++            alert.showAndWait(); 
++        }
+     }
+ 
+     @FXML
+@@ -100,6 +348,66 @@ public class WorkspaceController {
+         sandboxPane.getChildren().clear();
+         wiringController.clearWires();
+         sim = new Simulation();
++        if (currentLevel != null) {
++            for (TerminalTag comp : currentLevel.getPreexistingComponents()) {
++                sim.addItemToCircuit(comp);
++            }
++        }
++    }
++
++    private ComponentBlueprint blueprintForClass(Class<?> cls) {
++        return switch (cls.getSimpleName()) {
++            case "DC" -> ComponentBlueprint.DC;
++            case "AC" -> ComponentBlueprint.AC;
++            case "Resistor" -> ComponentBlueprint.RESISTOR;
++            case "Capacitor" -> ComponentBlueprint.CAPACITOR;
++            case "Inductor" -> ComponentBlueprint.INDUCTOR;
++            case "Diode" -> ComponentBlueprint.DIODE;
++            case "LED" -> ComponentBlueprint.LED;
++            case "TwoWaySwitch" -> ComponentBlueprint.TWO_WAY_SWITCH;
++            case "ThreeWaySwitch" -> ComponentBlueprint.THREE_WAY_SWITCH;
++            case "VoltageMeter" -> ComponentBlueprint.VOLTAGEMETER;
++            case "AmpereMeter" -> ComponentBlueprint.AMPEREMETER;
++            default -> null;
++        };
++    }
++
++    /**
++     * Maps a ComponentBlueprint ΓåÆ the backend Class for toolbox lookup.
++     */
++    private Class<?> classForBlueprint(ComponentBlueprint blueprint) {
++        return switch (blueprint) {
++            case DC -> circuit.objects.components.power_source.DC.class;
++            case AC -> circuit.objects.components.power_source.AC.class;
++            case RESISTOR -> circuit.objects.components.impedant.Resistor.class;
++            case CAPACITOR -> circuit.objects.components.impedant.Capacitor.class;
++            case INDUCTOR -> circuit.objects.components.impedant.Inductor.class;
++            case DIODE -> circuit.objects.components.diode.Diode.class;
++            case LED -> circuit.objects.components.diode.LED.class;
++            case TWO_WAY_SWITCH -> circuit.objects.components.switches.TwoWaySwitch.class;
++            case THREE_WAY_SWITCH -> circuit.objects.components.switches.ThreeWaySwitch.class;
++            case VOLTAGEMETER -> circuit.objects.components.meter.VoltageMeter.class;
++            case AMPEREMETER -> circuit.objects.components.meter.AmpereMeter.class;
++        };
++    }
++
++    /**
++     * Returns a human-readable display name for a blueprint enum value.
++     */
++    private String friendlyName(ComponentBlueprint bp) {
++        return switch (bp) {
++            case DC -> "Battery (DC)";
++            case AC -> "AC Source";
++            case RESISTOR -> "Resistor";
++            case CAPACITOR -> "Capacitor";
++            case INDUCTOR -> "Inductor";
++            case DIODE -> "Diode";
++            case LED -> "LED";
++            case TWO_WAY_SWITCH -> "Two-Way Switch";
++            case THREE_WAY_SWITCH -> "Three-Way Switch";
++            case VOLTAGEMETER -> "Voltage Meter";
++            case AMPEREMETER -> "Ampere Meter";
++        };
+     }
+ 
+     public Image loadSprite(String path) {
+@@ -114,4 +422,68 @@ public class WorkspaceController {
+             return null;
+         }
+     }
++
++    @FXML
++    private VBox propertyEditorContainer;
++
++    private void showPropertyEditor(VisualComponent visual) {
++        TerminalTag backend = visual.getBackendComponent();
++        
++        // Clear previous properties
++        propertyEditorContainer.getChildren().clear();
++        
++        // Set Header
++        Label title = new Label("Edit " + backend.getClass().getSimpleName());
++        title.setStyle("-fx-font-weight: bold; -fx-font-size: 14;");
++        propertyEditorContainer.getChildren().add(title);
++
++        // Dynamically generate inputs based on component type
++        if (backend instanceof DC) {
++            DC dc = (DC) backend;
++            
++            Label voltLabel = new Label("Voltage (V):");
++            TextField voltField = new TextField(String.valueOf(dc.getVoltage()));
++            
++            Button saveBtn = new Button("Apply");
++            saveBtn.setOnAction(e -> {
++                try {
++                    double newVoltage = Double.parseDouble(voltField.getText());
++                    dc.setVoltage(newVoltage);
++                    System.out.println("DC Voltage updated to: " + newVoltage);
++                } catch (NumberFormatException ex) {
++                    voltField.setText(String.valueOf(dc.getVoltage())); // Revert on invalid input
++                }
++            });
++            
++            propertyEditorContainer.getChildren().addAll(voltLabel, voltField, saveBtn);
++
++        } else if (backend instanceof Resistor) {
++            Resistor resistor = (Resistor) backend;
++            
++            Label resLabel = new Label("Resistance (╬⌐):");
++            TextField resField;
++            resField = new TextField(String.valueOf(resistor.getResistance()));
++            
++            Button saveBtn = new Button("Apply");
++            saveBtn.setOnAction(e -> {
++                try {
++                    double newRes = Double.parseDouble(resField.getText());
++                    resistor.setResistance(newRes);
++                    System.out.println("Resistance updated to: " + newRes);
++                } catch (NumberFormatException ex) {
++                    resField.setText(String.valueOf(resistor.getResistance()));
++                }
++            });
++            
++            propertyEditorContainer.getChildren().addAll(resLabel, resField, saveBtn);
++            
++        } else {
++            Label noProps = new Label("No editable properties.");
++            noProps.setStyle("-fx-text-fill: #888;");
++            propertyEditorContainer.getChildren().add(noProps);
++        }
++        
++        // TODO: Expand this if/else block for AC, Capacitor, Inductor, etc., as needed.
++    }
++
+ }
+\ No newline at end of file
+diff --git a/sourcecode/src/view/VisualComponent.java b/sourcecode/src/view/VisualComponent.java
+index 01402b2..9d835e1 100644
+--- a/sourcecode/src/view/VisualComponent.java
++++ b/sourcecode/src/view/VisualComponent.java
+@@ -1,5 +1,8 @@
+ package view;
+ 
++import java.io.InputStream;
++import java.util.function.Consumer;
++
+ import circuit.objects.components.impedant.Component;
+ import circuit.objects.components.interfaces.PowerSource;
+ import circuit.objects.components.interfaces.Switch;
+@@ -10,10 +13,12 @@ import javafx.scene.Cursor;
+ import javafx.scene.Group;
+ import javafx.scene.image.Image;
+ import javafx.scene.image.ImageView;
++import javafx.scene.input.KeyCode;
++import static javafx.scene.input.MouseEvent.MOUSE_CLICKED;
+ import javafx.scene.paint.Color;
+ import javafx.scene.shape.Circle;
+ import javafx.scene.shape.Rectangle;
+-
++import javafx.scene.transform.Rotate;
+ 
+ public class VisualComponent extends Group {
+ 
+@@ -22,9 +27,13 @@ public class VisualComponent extends Group {
+     
+     private Circle terminalOne;
+     private Circle terminalTwo;
++    private Rectangle stateIndicator;  // Visual indicator for switch state
+ 
+     private double mouseAnchorX;
+     private double mouseAnchorY;
++    private Rotate rotateTransform;
++
++    private Consumer<VisualComponent> onDoubleClicked;
+ 
+     public VisualComponent(Image sprite, TerminalTag backendComponent, double startX, double startY, 
+                            double term1XOffset, double term1YOffset, 
+@@ -40,12 +49,19 @@ public class VisualComponent extends Group {
+         
+ 
+         // TwoWaySwitch's sprite has a lot of transparent space, so use a hitbox to make it easier to click
+-        // TODO: Test every sprite's hitbox
+         Rectangle hitbox = new Rectangle(0, 22, 60, 23);                    
+         if(backendComponent instanceof TwoWaySwitch) {
+             hitbox.setFill(Color.rgb(0, 0, 0, 0));  // change opacity to != 0 to visualize the hitbox for debugging
+         }
+ 
++        // Create a state indicator for switches (green=closed, red=open) for bugfixing
++        this.stateIndicator = new Rectangle(2, 2, 6, 6);
++        if(backendComponent instanceof Switch) {
++            Switch switchComponent = (Switch) backendComponent;
++            updateSwitchStateIndicator(switchComponent);
++            this.getChildren().add(this.stateIndicator);
++        }
++
+         // Offsets are used to line up the terminals with the visual representation of the component
+         this.terminalOne = new Circle(term1XOffset, term1YOffset, 6, Color.DARKRED);
+         this.terminalOne.setStroke(Color.BLACK);
+@@ -55,21 +71,67 @@ public class VisualComponent extends Group {
+         this.terminalTwo.setStroke(Color.BLACK);
+         this.terminalTwo.setOnMouseEntered(e -> this.terminalTwo.setCursor(Cursor.CROSSHAIR));
+ 
+-        if(backendComponent instanceof Switch)
+-        {
+-            this.getChildren().addAll(hitbox, this.imageView, this.terminalOne, this.terminalTwo);
+-        }
+-        else
+-        {
+-            this.getChildren().addAll(this.imageView, this.terminalOne, this.terminalTwo);
+-        }
+-
++        this.getChildren().addAll(this.imageView, this.terminalOne, this.terminalTwo);
+         this.setLayoutX(startX);
+         this.setLayoutY(startY);
+ 
+         makeDraggable();
++        makeRotatable();
++        
++        if(backendComponent instanceof Switch) {
++            makeSwitchClickable();
++        }
+     }
+ 
++    public void makeRotatable() {
++        // Allow this node to receive key events
++        this.setFocusTraversable(true);
++
++        // Create and add a Rotate transform that we'll update when rotating
++        rotateTransform = new Rotate(0, 0, 0);
++        this.getTransforms().add(rotateTransform);
++
++
++
++        // Update pivot when terminal coordinates change
++        // (ob) represents the Observable source that merely signals that the property has become invalid or changed value
++        // we don't need it but  the listener requires it as a parameter
++        if (terminalOne != null && terminalTwo != null) {
++            terminalOne.centerXProperty().addListener((ob) -> updatePivot());
++            terminalOne.centerYProperty().addListener((ob) -> updatePivot());
++            terminalTwo.centerXProperty().addListener((ob) -> updatePivot());
++            terminalTwo.centerYProperty().addListener((ob) -> updatePivot());
++        }
++
++        this.addEventHandler(MOUSE_CLICKED, e -> {
++            if (e.getTarget() instanceof Circle) return;
++            this.requestFocus();
++            
++            // Fire our callback on double-click
++            if (e.getClickCount() == 2 && onDoubleClicked != null) {
++                onDoubleClicked.accept(this);
++                e.consume();
++            }
++        });
++
++        this.setOnKeyPressed(event -> {
++            if (event.getCode() == KeyCode.R) {
++                double newAngle = (rotateTransform.getAngle() + 45) % 360;
++                rotateTransform.setAngle(newAngle);
++                event.consume();
++            }
++        });
++    }
++
++    private void updatePivot() {
++        if (terminalOne != null && terminalTwo != null) {
++                double pivotX = (terminalOne.getCenterX() + terminalTwo.getCenterX()) / 2.0;
++                double pivotY = (terminalOne.getCenterY() + terminalTwo.getCenterY()) / 2.0;
++                rotateTransform.setPivotX(pivotX);
++                rotateTransform.setPivotY(pivotY);
++            }
++    }
++    
+     private void makeDraggable() {
+         this.setOnMouseEntered(e -> this.setCursor(Cursor.HAND));
+         this.setOnMouseExited(e -> this.setCursor(Cursor.DEFAULT));
+@@ -120,4 +182,50 @@ public class VisualComponent extends Group {
+         }
+         return null;
+     }
+-}
++
++    public void makeSwitchClickable() {
++        //Use addEventHandler to prevent overwriting the focus/double-click logic
++        this.addEventHandler(MOUSE_CLICKED, e -> {
++            if (e.getTarget() == terminalOne || e.getTarget() == terminalTwo) {
++                return;
++            } 
++            
++            // Only toggle on a single click to avoid double-toggling on a double-click
++            if (e.getClickCount() == 1) {
++                boolean newSwitchState = ((Switch) backendComponent).turnSwitch();
++                String spritePath = ((Switch) backendComponent).getCurrentSpritePath();
++                Image sprite = loadSprite(spritePath);
++                if (sprite != null) {
++                    this.imageView.setImage(sprite);
++                }
++                // Visual indicator for bugfixing
++                updateSwitchStateIndicator((Switch) backendComponent);
++                System.out.println("Switch toggled: closed=" + newSwitchState);
++            }
++        });
++    }
++
++    private void updateSwitchStateIndicator(Switch switchComponent) {
++        if(switchComponent.isClosed()) {
++            stateIndicator.setFill(Color.GREEN);
++        } else {
++            stateIndicator.setFill(Color.RED);
++        }
++    }
++
++    public Image loadSprite(String path) {
++        try (InputStream imageStream = getClass().getResourceAsStream(path)) {
++            if (imageStream == null) {
++                System.err.println("Error: Sprite not found: " + path);
++                return null;
++            }
++            return new Image(imageStream);
++        } catch (Exception e) {
++            System.err.println("Error reading sprite: " + e.getMessage());
++            return null;
++        }
++    }
++    public void setOnDoubleClicked(Consumer<VisualComponent> handler) {
++        this.onDoubleClicked = handler;
++    }
++}
+\ No newline at end of file
+diff --git a/sourcecode/src/view/Workspace.fxml b/sourcecode/src/view/Workspace.fxml
+index c3bc621..503c295 100644
+--- a/sourcecode/src/view/Workspace.fxml
++++ b/sourcecode/src/view/Workspace.fxml
+@@ -14,7 +14,7 @@
+             style="-fx-background-color: #f7f8fa;">
+     
+     <left>
+-        <VBox spacing="10.0" style="-fx-background-color: #ffffff; -fx-border-color: #d8dde6; -fx-border-width: 0 1 0 0;" BorderPane.alignment="CENTER">
++        <VBox fx:id="toolboxContainer" spacing="10.0" style="-fx-background-color: #ffffff; -fx-border-color: #d8dde6; -fx-border-width: 0 1 0 0;" BorderPane.alignment="CENTER">
+             <padding>
+                 <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
+             </padding>
+@@ -80,5 +80,12 @@
+             </children>
+         </HBox>
+     </bottom>
++
++    <right>
++        <VBox fx:id="propertyEditorContainer" prefWidth="200" spacing="10" style="-fx-padding: 10; -fx-background-color: #f4f4f4; -fx-border-color: #ccc; -fx-border-width: 0 0 0 1;">
++            <Label text="Properties" style="-fx-font-size: 14; -fx-font-weight: bold;"/>
++            <Label text="Select a component to edit" style="-fx-text-fill: #888;"/>
++        </VBox>
++    </right>
+     
+ </BorderPane>
+\ No newline at end of file

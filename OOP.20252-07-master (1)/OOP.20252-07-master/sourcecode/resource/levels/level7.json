@@ -1,0 +1,34 @@
+{
+  "name": "LEVEL_7",
+  "subtitle": "Ohm's Law in Action",
+  "description": "Wire the two provided Resistors in series with the DC battery so that exactly 2.0 Amps flows through the circuit.",
+  "order": 7,
+  "components": [
+    {
+      "id": "battery",
+      "type": "DC",
+      "voltage": 10.0
+    }
+  ],
+  "connections": [],
+  "goals": [
+    {
+      "componentId": "battery",
+      "condition": "CURRENT_EQUALS",
+      "value": 2.0,
+      "tolerance": 0.05
+    }
+  ],
+  "toolbox": [
+    {
+      "type": "Resistor",
+      "resistance": 2.0,
+      "count": 1
+    },
+    {
+      "type": "Resistor",
+      "resistance": 3.0,
+      "count": 1
+    }
+  ]
+}

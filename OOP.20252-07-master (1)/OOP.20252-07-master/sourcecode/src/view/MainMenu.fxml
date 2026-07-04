@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx/13" xmlns:fx="http://javafx.com/fxml/1" fx:controller="controller.MenuController"
+       style="-fx-background-color: linear-gradient(to bottom, #fafafa, #eef2f7);">
+    <BorderPane maxWidth="1920.0" maxHeight="1080.0">
+        <center>
+        <VBox alignment="CENTER" spacing="18.0"
+          style="-fx-background-color: white; -fx-background-radius: 20; -fx-border-color: #d8dde6; -fx-border-radius: 20; -fx-padding: 42 48 40 48; -fx-max-width: 520;">
+        <Label text="Circuit Puzzle Game"
+               style="-fx-text-fill: #10213b; -fx-font-size: 38; -fx-font-weight: bold;" />
+        <Label text="Build, wire, and simulate your circuit sandbox"
+               style="-fx-text-fill: #54627d; -fx-font-size: 15;" />
+        <Region prefHeight="16.0" />
+        <Button text="Play"
+            onAction="#onPlayClicked"
+            maxWidth="Infinity"
+            style="-fx-background-color: #4caf50; -fx-text-fill: white; -fx-font-size: 15; -fx-font-weight: bold; -fx-background-radius: 10; -fx-padding: 12 22 12 22;" />
+        <Button text="About"
+            onAction="#onAboutClicked"
+            maxWidth="Infinity"
+            style="-fx-background-color: #e9ecef; -fx-text-fill: #10213b; -fx-font-size: 15; -fx-font-weight: bold; -fx-background-radius: 10; -fx-padding: 12 22 12 22;" />
+        <Button text="Exit"
+            onAction="#onExitClicked"
+            maxWidth="Infinity"
+            style="-fx-background-color: #e9ecef; -fx-text-fill: #10213b; -fx-font-size: 15; -fx-font-weight: bold; -fx-background-radius: 10; -fx-padding: 12 22 12 22;" />
+            </VBox>
+        </center>
+        <bottom>
+            <Label BorderPane.alignment="CENTER"
+                   text="Use the menu to start a new circuit or open the workspace."
+           style="-fx-text-fill: #667085; -fx-padding: 0 0 24 0;" />
+        </bottom>
+    </BorderPane>
+</StackPane>

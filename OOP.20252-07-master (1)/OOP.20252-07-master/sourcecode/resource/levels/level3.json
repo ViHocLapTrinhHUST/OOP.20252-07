@@ -1,0 +1,51 @@
+{
+  "name": "LEVEL_3",
+  "description": "Challenge mix: build a larger working circuit.",
+  "order": 3,
+  "components": [
+    {
+      "id": "battery",
+      "type": "DC",
+      "voltage": 9.0
+    },
+    {
+      "id": "led",
+      "type": "LED",
+      "forwardVoltageMin": 2.0,
+      "backwardVoltageMax": 5.0,
+      "currentLimit": 0.02
+    }
+  ],
+  "connections": [
+    {
+      "from": "battery.negative",
+      "to": "led.cathode"
+    }
+  ],
+  "toolbox": [
+    {
+      "type": "Resistor",
+      "resistance": 350.0,
+      "currentLimit": 5.0,
+      "count": 1
+    }
+  ],
+  "goals": [
+    {
+      "componentId": "led",
+      "condition": "DIODE_ON"
+    },
+    {
+      "componentId": "led",
+      "condition": "VOLTAGE_EQUALS",
+      "value": 2.0,
+      "tolerance": 0.5
+    },
+    {
+      "componentId": "led",
+      "condition": "CURRENT_EQUALS",
+      "value": 0.02,
+      "tolerance": 0.001
+    }
+  ]
+}

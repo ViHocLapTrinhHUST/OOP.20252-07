@@ -1,0 +1,40 @@
+{
+  "name": "LEVEL_8",
+  "subtitle": "Half-Wave Rectifier",
+  "description": "Connect the Diode, LED, and Resistor to the AC source to create a half-wave rectifier. The LED should turn on during the positive half-cycle. (Make sure to include the Resistor to prevent the LED from blowing out!)",
+  "order": 8,
+  "components": [
+    {
+      "id": "ac_source",
+      "type": "AC",
+      "maxVoltage": 9.0,
+      "frequency": 1.0,
+      "phase": 0.0
+    },
+    {
+      "id": "led",
+      "type": "LED",
+      "forwardVoltageMin": 2.0,
+      "backwardVoltageMax": 50.0,
+      "currentLimit": 0.02
+    }
+  ],
+  "connections": [],
+  "goals": [
+    {
+      "componentId": "led",
+      "condition": "DIODE_ON"
+    }
+  ],
+  "toolbox": [
+    {
+      "type": "Diode",
+      "count": 1
+    },
+    {
+      "type": "Resistor",
+      "resistance": 350.0,
+      "count": 1
+    }
+  ]
+}

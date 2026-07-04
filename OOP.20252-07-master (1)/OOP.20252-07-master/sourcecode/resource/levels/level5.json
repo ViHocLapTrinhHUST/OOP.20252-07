@@ -1,0 +1,70 @@
+{
+  "name": "LEVEL_5",
+  "description": "Final challenge: combine switch, diode, resistor, and LED.",
+  "order": 5,
+  "components": [
+    {
+      "id": "battery",
+      "type": "DC",
+      "voltage": 9.0
+    },
+    {
+      "id": "diode",
+      "type": "Diode",
+      "forwardVoltageMin": 0.7,
+      "backwardVoltageMax": 50.0,
+      "currentLimit": 1.0
+    },
+    {
+      "id": "led",
+      "type": "LED",
+      "forwardVoltageMin": 2.0,
+      "backwardVoltageMax": 5.0,
+      "currentLimit": 0.02
+    }
+  ],
+  "connections": [
+    {
+      "from": "battery.positive",
+      "to": "diode.anode"
+    },
+    {
+      "from": "diode.cathode",
+      "to": "led.anode"
+    }
+  ],
+  "toolbox": [
+    {
+      "type": "TwoWaySwitch",
+      "count": 1
+    },
+    {
+      "type": "Resistor",
+      "resistance": 315.0,
+      "currentLimit": 5.0,
+      "count": 1
+    }
+  ],
+  "goals": [
+    {
+      "componentId": "diode",
+      "condition": "DIODE_ON"
+    },
+    {
+      "componentId": "led",
+      "condition": "DIODE_ON"
+    },
+    {
+      "componentId": "led",
+      "condition": "VOLTAGE_EQUALS",
+      "value": 2.0,
+      "tolerance": 0.5
+    },
+    {
+      "componentId": "led",
+      "condition": "CURRENT_EQUALS",
+      "value": 0.02,
+      "tolerance": 0.001
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "name": "LEVEL_6",
+  "subtitle": "LC Oscillator",
+  "description": "Construct an ideal LC Tank circuit and charge it using the DC battery, then isolate it with the switch. The oscilloscope must measure a steady oscillation frequency of exactly 50 Hz.",
+  "order": 6,
+  "components": [
+    {
+      "id": "battery",
+      "type": "DC",
+      "voltage": 9.0
+    },
+    {
+      "id": "switch1",
+      "type": "TwoWaySwitch"
+    },
+    {
+      "id": "tank_inductor",
+      "type": "Inductor",
+      "inductance": 1.0,
+      "currentLimit": 100000.0
+    }
+  ],
+  "connections": [],
+  "goals": [
+    {
+      "componentId": "tank_inductor",
+      "condition": "FREQUENCY_EQUALS",
+      "value": 50.0,
+      "tolerance": 2.0
+    }
+  ],
+  "toolbox": [
+    {
+      "type": "Capacitor",
+      "capacitance": 0.00001013,
+      "currentLimit": 100000.0,
+      "count": 1
+    },
+    {
+      "type": "Capacitor",
+      "capacitance": 0.00002000,
+      "currentLimit": 100000.0,
+      "count": 1
+    }
+  ]
+}

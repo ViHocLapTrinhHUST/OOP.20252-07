@@ -1,0 +1,50 @@
+{
+  "name": "LEVEL_4",
+  "description": "Diode chain: learn diode and LED behavior.",
+  "order": 4,
+  "components": [
+    {
+      "id": "diode",
+      "type": "Diode",
+      "forwardVoltageMin": 0.7,
+      "backwardVoltageMax": 50.0,
+      "currentLimit": 1.0
+    },
+    {
+      "id": "led",
+      "type": "LED",
+      "forwardVoltageMin": 2.0,
+      "backwardVoltageMax": 5.0,
+      "currentLimit": 0.02
+    }
+  ],
+  "connections": [
+    {
+      "from": "diode.cathode",
+      "to": "led.anode"
+    }
+  ],
+  "toolbox": [
+    {
+      "type": "DC",
+      "voltage": 9.0,
+      "count": 1
+    },
+    {
+      "type": "Resistor",
+      "resistance": 350.0,
+      "currentLimit": 5.0,
+      "count": 1
+    }
+  ],
+  "goals": [
+    {
+      "componentId": "diode",
+      "condition": "DIODE_ON"
+    },
+    {
+      "componentId": "led",
+      "condition": "DIODE_ON"
+    }
+  ]
+}

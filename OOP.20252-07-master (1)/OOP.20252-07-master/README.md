@@ -1,0 +1,12 @@
+Members and assignments:
+-	Vũ Nguyễn Anh Tuân 202417212 (Team Leader): designing and creating circuit.engine, circuit.objects and circuit.level packages (Model); troubleshooting and fixing bugs, refactoring code of Controller and View packages; implementing level select screen’s page navigation, sandbox mode, delete connections and put components back into toolbox functionality, LED texture update based on isOn state; updating meters’ sprites and wire colors (separating immutable wires from user-placed wires); reorganizing repo; building all levels of the game; making class diagrams of project; writing report and making presentation slides; writing Readme; recording demo. (40%)
+-	Nguyễn Phan Vĩ 202417218: designing initial class diagram, menu and level select screen’s fxml files; building controller.MenuController, controller.GameState; adding keyboard shortcut (ESC) for quick-exit from the workspace, building loadLevelFromGameState() to load files from JSON file then spawns a VisualComponent on the sandbox for every preexisting component defined in that level, updating onClearWorkspace() to clear user-added components and restore them to the dynamic toolbox while retaining preexisting ones, all in controller.WorkspaceController; adding peekOne() to circuit.objects.toolbox.Toolbox and peekFromToolbox() to circuit.level.Level to safely preview and fetch available components without consuming them; changing static toolbox to dynamic toolbox; building addPreexistingWire() in controller.WiringController and to spawns preeexisting terminals defined in that level; handling the mapping and rendering of preexisting logical connections to visual wires during level initialization in controller.WorkspaceController and controller.WiringController; refactoring WorkSpaceController. (20%)
+-	Trần Nguyên Phúc 202417179: designing use case diagram, designing initial toolbox and workspace view/controller, render sprites and wires; refactoring check diode method; proposed using JSON as level building medium. (30%)
+-	Phan Công Trường Sơn 202417190: implemented initial level name and goal description display in the workspace, created initial general class diagram, contributed ideas for the design of five progressive game levels (10%)
+-	Trần Quang Thắng 202359999: (0%)
+
+Dependencies: 
+- Google's [Gson library](https://mvnrepository.com/artifact/com.google.code.gson/gson)
+- [JavaFX](https://openjfx.io/)
+
+Demo: https://youtu.be/n_DofoX5FTk

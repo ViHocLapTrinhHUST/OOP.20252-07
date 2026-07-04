@@ -1,0 +1,12 @@
+package view;
+
+public enum ExtraVisualDetail {
+    STATE_INDICATOR,
+    EXTENDED_HITBOX,
+    METER_SCREEN,
+    OSCILLOSCOPE_SCREEN,
+    VOLTAGE_METER_TEXT,
+    AMPERE_METER_TEXT,
+    LED_LIGHT,
+    SWITCH_CLICKABLE
+}

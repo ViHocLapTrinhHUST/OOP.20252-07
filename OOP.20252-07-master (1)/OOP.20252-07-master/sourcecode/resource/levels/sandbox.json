@@ -1,0 +1,20 @@
+{
+  "name": "SANDBOX",
+  "subtitle": "Creative Mode",
+  "description": "Experiment freely with all components. No limits, no goals. Build whatever you want!",
+  "order": 99,
+  "components": [],
+  "connections": [],
+  "toolbox": [
+    { "type": "DC", "voltage": 9.0, "count": 99 },
+    { "type": "AC", "maxVoltage": 9.0, "frequency": 1.0, "phase": 0.0, "count": 99 },
+    { "type": "Resistor", "resistance": 350.0, "currentLimit": 5.0, "count": 99 },
+    { "type": "Capacitor", "capacitance": 0.01, "currentLimit": 5.0, "count": 99 },
+    { "type": "Inductor", "inductance": 0.01, "currentLimit": 5.0, "count": 99 },
+    { "type": "Diode", "forwardVoltageMin": 0.7, "backwardVoltageMax": 50.0, "currentLimit": 1.0, "count": 99 },
+    { "type": "LED", "forwardVoltageMin": 2.0, "backwardVoltageMax": 50.0, "currentLimit": 1.0, "count": 99 },
+    { "type": "TwoWaySwitch", "count": 99 },
+    { "type": "ThreeWaySwitch", "count": 99 }
+  ],
+  "goals": []
+}
